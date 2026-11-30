@@ -1,7 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $outFile = Join-Path $root 's.ps1'
-
 $modules = @(
     'config\constants.ps1',
     'modules\logger.ps1',
@@ -12,7 +11,6 @@ $modules = @(
     'modules\cleanup.ps1',
     'modules\launch.ps1'
 )
-
 function Read-FileSafe {
     param([string]$path)
     $bytes = [System.IO.File]::ReadAllBytes($path)
@@ -26,25 +24,19 @@ function Read-FileSafe {
     } catch {}
     return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::Default)
 }
-
 $sb = [System.Text.StringBuilder]::new()
 [void]$sb.AppendLine('#Requires -RunAsAdministrator')
 [void]$sb.AppendLine('')
-
 foreach ($mod in $modules) {
     $content = Read-FileSafe (Join-Path $root $mod)
     [void]$sb.AppendLine($content)
     [void]$sb.AppendLine('')
 }
-
 $main = Read-FileSafe (Join-Path $root 'main.ps1')
 $main = $main -replace '(?s)\$scriptRoot\s*=\s*if\s*\(\$PSScriptRoot\).*?\r?\n\}\r?\n', ''
 $main = $main -replace '#Requires\s+-RunAsAdministrator', ''
 $main = $main -replace '(?s)<#.*?#>\r?\n', ''
 [void]$sb.AppendLine($main)
-
-# UTF-8 WITH BOM - PowerShell 5.1 requires BOM to detect UTF-8
 $utf8Bom = New-Object System.Text.UTF8Encoding $true
 [System.IO.File]::WriteAllText($outFile, $sb.ToString(), $utf8Bom)
-
 Write-Host "Built: $outFile ($([math]::Round((Get-Item $outFile).Length/1KB, 2)) KB)"
